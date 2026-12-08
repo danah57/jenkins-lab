@@ -4,7 +4,7 @@ pipeline {
     stages {
         stage('Build') {
             steps {
-                sh 'docker build -t python-app .'
+                sh 'docker build -t python-app:latest .'
             }
         }
 
@@ -12,14 +12,17 @@ pipeline {
             steps {
                 sh '''
                     docker rm -f python-container || true
-                    docker run -d --name python-container -p 5000:5000 python-app
+                    docker run -d --name python-container -p 5000:5000 python-app:latest
                 '''
             }
         }
 
         stage('Test') {
             steps {
-                sh 'curl --fail --retry 10 --retry-connrefused http://localhost:5000'
+                sh '''
+                    sleep 3
+                    docker exec python-container python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:5000').read().decode())"
+                '''
             }
         }
     }
