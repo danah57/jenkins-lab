@@ -1,18 +1,25 @@
-pipeline { 
+pipeline {
     agent any
 
     stages {
-        stage('Hello World') {
+        stage('Build') {
             steps {
-                echo 'Hello World'
+                sh 'docker build -t python-app .'
             }
         }
-        stage('run script') {
+
+        stage('Deploy') {
             steps {
-                sh'''
-                chmod +x hello.sh
-                ./hello.sh
-                '''     
+                sh '''
+                    docker rm -f python-container || true
+                    docker run -d --name python-container -p 5000:5000 python-app
+                '''
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'curl --fail --retry 10 --retry-connrefused http://localhost:5000'
             }
         }
     }
